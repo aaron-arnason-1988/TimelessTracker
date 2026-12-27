@@ -1,7 +1,11 @@
 package ca.aaronarnason.timelesstracker.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -10,8 +14,197 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import ca.aaronarnason.timelesstracker.model.ClockingStatus
+import kotlinx.coroutines.delay
+import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.seconds
 
+import ca.aaronarnason.timelesstracker.model.WorkSession
+
+
+private val ClockInColor = Color(0xFFC0392B)
+private val ClockOutColor = Color(0xFF2E8B57)
+private val EdmontonTimeZone = ZoneOffset.ofHours(-6)
+
+@Composable
+fun ClockInOut()
+{
+    var clockingStatus by remember {
+        mutableStateOf(ClockingStatus.WAITING)
+    }
+
+    var activeSession by remember {
+        mutableStateOf<WorkSession?>(null)
+    }
+
+    var completedSessions by remember {
+        mutableStateOf(listOf<WorkSession>())
+    }
+
+    var isClockedIn by remember {
+        mutableStateOf(false)
+    }
+
+    var pendingConfirmation by remember {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(clockingStatus) {
+        if (clockingStatus == ClockingStatus.STARTING)
+        {
+            delay(3.seconds)
+            clockingStatus = ClockingStatus.WAITING
+        } else if (clockingStatus == ClockingStatus.CAPTURED) {
+            delay(2.seconds)
+            clockingStatus = ClockingStatus.WAITING
+        }
+    }
+
+    LaunchedEffect(pendingConfirmation) {
+        if (pendingConfirmation)
+        {
+            delay(3.seconds)
+            pendingConfirmation = false
+        }
+    }
+
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Text (
+            text = "Status: ${clockingStatus.name}",
+            fontSize = 25.sp,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+
+        Button(
+            onClick = {
+                when (clockingStatus) {
+                    ClockingStatus.WAITING -> {
+                        clockingStatus = ClockingStatus.STARTING
+                    }
+
+                    ClockingStatus.STARTING -> {
+                        activeSession = WorkSession(
+                            clockIn = LocalDateTime.now(EdmontonTimeZone)
+                        )
+                        clockingStatus = ClockingStatus.CLOCKED_IN
+                    }
+
+                    ClockingStatus.CLOCKED_IN -> {
+                        clockingStatus = ClockingStatus.STOPPING
+                    }
+
+                    ClockingStatus.STOPPING -> {
+                        activeSession?.let { session ->
+                            completedSessions = completedSessions + session.copy(
+                                clockOut = LocalDateTime.now(EdmontonTimeZone)
+                            )
+                        }
+
+                        activeSession = null
+                        clockingStatus = ClockingStatus.CAPTURED
+                    }
+
+                    ClockingStatus.CAPTURED -> {
+                        clockingStatus = ClockingStatus.WAITING
+                    }
+
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .offset(y = -(maxHeight / 5))
+                .size(160.dp),
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (isClockedIn) ClockInColor else ClockOutColor
+            )
+        )
+        {
+            Text (
+                text = if (isClockedIn) "Clock Out" else "Clock In",
+                fontSize = 25.sp
+            )
+        }
+
+        activeSession?.let { session ->
+            Text(
+                text = "Started: ${session.clockIn.format(
+                    DateTimeFormatter.ofPattern("h:mm a")
+                )}",
+                modifier = Modifier.offset(y = 25.dp),
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun DisplayCurrentDate()
+{
+    val dateFormatter = DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy")
+    val timeFormatter = DateTimeFormatter.ofPattern("h:mm a")
+
+    var currentTime by remember {
+        mutableStateOf(LocalDateTime.now(EdmontonTimeZone))
+    }
+
+    LaunchedEffect(Unit)
+    {
+        while (true)
+        {
+            currentTime = LocalDateTime.now(EdmontonTimeZone)
+            delay(1.seconds)
+        }
+    }
+
+    val formattedDate = currentTime.format(dateFormatter)
+    val formattedTime = currentTime.format(timeFormatter)
+
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize()
+    )
+    {
+        Column(
+            modifier = Modifier.align(Alignment.TopCenter).offset(0.dp, maxHeight / 3),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        )
+        {
+            Text(
+                text = formattedDate,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = formattedTime,
+                fontSize = 48.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Suppress("unused")
 @Composable
 fun DateDropdownSelection(modifier: Modifier = Modifier) {
     val year = remember { mutableIntStateOf(2026) }

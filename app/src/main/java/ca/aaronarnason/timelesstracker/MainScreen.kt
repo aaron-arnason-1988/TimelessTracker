@@ -18,7 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import ca.aaronarnason.timelesstracker.screens.DateDropdownSelection
+import ca.aaronarnason.timelesstracker.screens.*
 
 
 @Composable
@@ -84,8 +84,8 @@ fun AppNavigationBar(
 
 @Composable
 fun RecordScreen() {
-    Text("Record")
-    DateDropdownSelection()
+    DisplayCurrentDate()
+    ClockInOut()
 }
 
 @Composable
