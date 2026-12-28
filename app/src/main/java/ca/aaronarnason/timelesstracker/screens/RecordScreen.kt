@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -34,6 +35,7 @@ import ca.aaronarnason.timelesstracker.model.ClockingStatus
 import kotlinx.coroutines.delay
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.seconds
+import java.time.Duration
 
 import ca.aaronarnason.timelesstracker.model.WorkSession
 
@@ -42,8 +44,41 @@ private val ClockInColor = Color(0xFFC0392B)
 private val ClockOutColor = Color(0xFF2E8B57)
 private val EdmontonTimeZone = ZoneOffset.ofHours(-6)
 
+
+fun CalculateElapsedTime(
+    clockIn: LocalDateTime,
+    currentTime: LocalDateTime
+): String
+{
+    val duration = Duration.between(clockIn, LocalDateTime.now(EdmontonTimeZone))
+
+    val hours = duration.toHours()
+    val minutes = duration.toMinutes() % 60
+
+    return "$hours:${minutes.toString().padStart(2, '0')}"
+}
+
 @Composable
-fun ClockInOut()
+fun RecordScreen()
+{
+    var currentTime by remember {
+        mutableStateOf(LocalDateTime.now(EdmontonTimeZone))
+    }
+
+    LaunchedEffect(Unit) {
+        while (true)
+        {
+            currentTime = LocalDateTime.now(EdmontonTimeZone)
+            delay(1.seconds)
+        }
+    }
+
+    DisplayCurrentDate(currentTime)
+    ClockInOut(currentTime)
+}
+
+@Composable
+fun ClockInOut(currentTime: LocalDateTime)
 {
     var clockingStatus by remember {
         mutableStateOf(ClockingStatus.WAITING)
@@ -82,6 +117,10 @@ fun ClockInOut()
             delay(3.seconds)
             pendingConfirmation = false
         }
+    }
+
+    val elapsedTime = activeSession?.let {
+        CalculateElapsedTime(it.clockIn, currentTime)
     }
 
     BoxWithConstraints(
@@ -145,37 +184,35 @@ fun ClockInOut()
         }
 
         activeSession?.let { session ->
-            Text(
-                text = "Started: ${session.clockIn.format(
-                    DateTimeFormatter.ofPattern("h:mm a")
-                )}",
-                modifier = Modifier.offset(y = 25.dp),
-                fontSize = 25.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth().offset(y = 25.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ){
+                Text(
+                    text = "Started: ${session.clockIn.format(
+                        DateTimeFormatter.ofPattern("h:mm a")
+                    )}",
+                    modifier = Modifier.offset(y = 25.dp),
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = "Elapsed: ${elapsedTime ?: "0:00"}",
+                    modifier = Modifier.offset(y = 25.dp),
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
 
 @Composable
-fun DisplayCurrentDate()
+fun DisplayCurrentDate(currentTime: LocalDateTime)
 {
     val dateFormatter = DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy")
     val timeFormatter = DateTimeFormatter.ofPattern("h:mm a")
-
-    var currentTime by remember {
-        mutableStateOf(LocalDateTime.now(EdmontonTimeZone))
-    }
-
-    LaunchedEffect(Unit)
-    {
-        while (true)
-        {
-            currentTime = LocalDateTime.now(EdmontonTimeZone)
-            delay(1.seconds)
-        }
-    }
-
     val formattedDate = currentTime.format(dateFormatter)
     val formattedTime = currentTime.format(timeFormatter)
 

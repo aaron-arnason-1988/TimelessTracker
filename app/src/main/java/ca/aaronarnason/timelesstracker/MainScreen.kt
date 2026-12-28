@@ -36,7 +36,7 @@ fun MainScreen() {
         {
             when (selectedTab)
             {
-                0 -> RecordScreen()
+                0 -> Record()
                 1 -> AnalyticsScreen()
                 2 -> HistoryScreen()
                 3 -> ExportScreen()
@@ -83,9 +83,8 @@ fun AppNavigationBar(
 }
 
 @Composable
-fun RecordScreen() {
-    DisplayCurrentDate()
-    ClockInOut()
+fun Record() {
+    RecordScreen()
 }
 
 @Composable
